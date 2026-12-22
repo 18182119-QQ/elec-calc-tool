@@ -78,6 +78,7 @@ header p{font-size:14px;opacity:.85}
 <div class="nav" id="nav">
   <button class="active" data-tab="load">负荷计算</button>
   <button data-tab="cable">电缆选型</button>
+  <button data-tab="combo">电缆综合选型</button>
   <button data-tab="transformer">变压器容量</button>
   <button data-tab="pv">光伏收益</button>
   <button data-tab="shortcircuit">短路电流</button>
@@ -175,6 +176,32 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcCable()">选型</button>
     <div class="result hidden" id="cableResult"></div>
     <div class="note">参考 GB/T 16895 / GB 50054 载流量数据。实际选型需结合环境温度修正、并列敷设系数。</div>
+  </div>
+
+  <!-- 电缆综合选型 -->
+  <div class="card hidden" id="tab-combo">
+    <h2>🧮 电缆综合选型（载流量 + 电压降双校验）</h2>
+    <div class="grid">
+      <div class="form-group"><label>负载功率 P (kW)</label><input type="number" id="cbP" placeholder="如22"></div>
+      <div class="form-group"><label>功率因数 cosφ</label><input type="number" id="cbCos" value="0.85" step="0.05"></div>
+      <div class="form-group"><label>系统电压</label>
+        <select id="cbU"><option value="380">380V 三相</option><option value="220">220V 单相</option></select>
+      </div>
+      <div class="form-group"><label>电缆长度 L (m)</label><input type="number" id="cbL" placeholder="如150"></div>
+      <div class="form-group"><label>导体材料</label>
+        <select id="cbMat"><option value="Cu">铜芯</option><option value="Al">铝芯</option></select>
+      </div>
+      <div class="form-group"><label>绝缘材料</label>
+        <select id="cbIns"><option value="PVC">PVC</option><option value="XLPE">XLPE</option></select>
+      </div>
+      <div class="form-group"><label>敷设方式</label>
+        <select id="cbMode"><option value="1">穿管暗敷</option><option value="0.85">桥架/明敷</option><option value="0.7">直埋</option></select>
+      </div>
+      <div class="form-group"><label>允许电压降 (%)</label><input type="number" id="cbDu" value="5" step="0.5"></div>
+    </div>
+    <button class="btn" onclick="calcCableCombo()">综合选型</button>
+    <div class="result hidden" id="cbResult"></div>
+    <div class="note">自动选取同时满足载流量修正要求与电压降限值的最小截面。电阻按 70°C 工作温度修正，电抗取 0.08 Ω/km。结果供参考，详见规范 GB 50054。</div>
   </div>
 
   <!-- 变压器容量 -->
@@ -711,6 +738,57 @@ function calcBattery(){
     ['串联节数（'+cell+'V单体）', series+' 节'],
     ['备电时间验证', fmt(parallel*perString*U*eta*dod/(P*tempK*age),2)+' h'],
   ]);
+}
+
+// Combined cable sizing: ampacity + voltage drop
+const res20={
+  Cu:{1.5:12.1,2.5:7.41,4:4.61,6:3.08,10:1.83,16:1.15,25:0.727,35:0.524,50:0.387,70:0.268,95:0.193,120:0.153,150:0.124,185:0.0991,240:0.0754},
+  Al:{2.5:12.1,4:7.55,6:5.05,10:3.0,16:1.91,25:1.20,35:0.868,50:0.641,70:0.443,95:0.320,120:0.253,150:0.206,185:0.164,240:0.125}
+};
+function calcCableCombo(){
+  const P=parseFloat(document.getElementById('cbP').value);
+  const cos=parseFloat(document.getElementById('cbCos').value)||0.85;
+  const U=parseFloat(document.getElementById('cbU').value);
+  const L=parseFloat(document.getElementById('cbL').value);
+  const mat=document.getElementById('cbMat').value;
+  const ins=document.getElementById('cbIns').value;
+  const mode=parseFloat(document.getElementById('cbMode').value);
+  const duMax=parseFloat(document.getElementById('cbDu').value)||5;
+  if(!P||!L)return alert('请填写负载功率和电缆长度');
+  const sin=Math.sqrt(1-cos*cos);
+  const k=U===380?Math.sqrt(3):2;
+  const I=P*1000/(k*U*cos);
+  const eff=I/mode;
+  const table=ampacity[mat][ins];
+  const sizes=Object.keys(table).map(Number).sort((a,b)=>a-b);
+  const ampSize=sizes.find(s=>table[s]>=eff);
+  if(!ampSize){alert('载流量需求超出常规规格');return;}
+  let dropSize=null,dropVal=0;
+  for(const s of sizes.filter(x=>x>=ampSize)){
+    const Rt=res20[mat][s]*1.2; // 70°C correction
+    const dU=k*I*(L/1000)*(Rt*cos+0.08*sin)/U*100;
+    if(dU<=duMax){dropSize=s;dropVal=dU;break;}
+  }
+  const final=dropSize||null;
+  const rows=[
+    ['计算电流 I',fmt(I,1)+' A'],
+    ['修正后需载流量',fmt(eff,1)+' A'],
+    ['仅载流量要求的截面',ampSize+' mm²'],
+  ];
+  if(final){
+    rows.push(['电压降要求的截面',dropSize+' mm²']);
+    rows.push(['最终推荐截面',final+' mm²']);
+    rows.push(['实际电压降',fmt(dropVal,2)+' %']);
+    rows.push(['校验结果','✓ 载流量与电压降均满足']);
+  }else{
+    const maxS=sizes[sizes.length-1];
+    const Rt=res20[mat][maxS]*1.2;
+    const dU=k*I*(L/1000)*(Rt*cos+0.08*sin)/U*100;
+    rows.push(['电压降要求的截面','常规规格内无解']);
+    rows.push(['最大规格 '+maxS+' mm² 电压降',fmt(dU,2)+' %']);
+    rows.push(['建议','增大截面/缩短距离/提高电压等级/并联']);
+  }
+  show('cbResult','🧮 电缆综合选型结果',rows);
 }
 </script>
 </body>
