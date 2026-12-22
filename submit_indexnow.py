@@ -9,7 +9,7 @@ payload = {
     "host": "18182119-qq.github.io",
     "key": KEY,
     "keyLocation": TOOL + "/" + KEY + ".txt",
-    "urlList": [TOOL + "/"],
+    "urlList": [TOOL + "/", TOOL + "/en.html"],
 }
 req = urllib.request.Request(
     "https://api.indexnow.org/IndexNow",
