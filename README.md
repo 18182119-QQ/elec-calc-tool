@@ -26,6 +26,8 @@
 
 **📄 免费下载**：[电气设计计算书 Excel/Word 模板（Release v1.0.1）](https://github.com/18182119-QQ/elec-calc-tool/releases/tag/v1.0.1)
 
+**🖼️ 速查表图片**：[电缆载流量速查表](cheatsheet-ampacity.png) · [常用计算公式速查卡](cheatsheet-formulas.png)（可保存转发）
+
 **📖 配套技术文章**：[电气工程技术文章（11 篇）](https://18182119-qq.github.io/elec-articles/)
 
 **🖨️ 打印功能**：任意计算结果可一键打印为存档计算单（自动隐藏导航）
