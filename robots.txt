@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://18182119-qq.github.io/elec-calc-tool/sitemap.xml
