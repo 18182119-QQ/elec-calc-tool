@@ -1,3 +1,5 @@
 node_modules/
 package.json
 package-lock.json
+电气设计计算书模板.xlsx
+generate_template.py
