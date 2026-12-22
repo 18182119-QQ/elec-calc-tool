@@ -86,6 +86,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="reactive">无功补偿</button>
   <button data-tab="energy">建筑能耗</button>
   <button data-tab="conduit">穿管选择</button>
+  <button data-tab="battery">蓄电池容量</button>
   <button data-tab="service">定制服务</button>
 </div>
 
@@ -319,6 +320,28 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcConduit()">计算</button>
     <div class="result hidden" id="cdResult"></div>
     <div class="note">依据 GB 50303《建筑电气工程施工质量验收规范》：管内导线总截面≤管内截面积40%。</div>
+  </div>
+
+  <!-- 蓄电池容量 -->
+  <div class="card hidden" id="tab-battery">
+    <h2>🔋 蓄电池容量计算（UPS/直流屏备电）</h2>
+    <div class="grid">
+      <div class="form-group"><label>负载功率 (W)</label><input type="number" id="btP" placeholder="如5000"></div>
+      <div class="form-group"><label>备电时间 (h)</label><input type="number" id="btT" value="2" placeholder="如0.5~10"></div>
+      <div class="form-group"><label>系统直流电压 (V)</label>
+        <select id="btU"><option>12</option><option>24</option><option>48</option><option>110</option><option value="220">220</option></select>
+      </div>
+      <div class="form-group"><label>逆变器效率 η (0~1)</label><input type="number" id="btEta" value="0.9" step="0.01"></div>
+      <div class="form-group"><label>放电深度 DOD (0~1)</label><input type="number" id="btDod" value="0.8" step="0.05"></div>
+      <div class="form-group"><label>电池环境温度 (°C)</label><input type="number" id="btTemp" value="25"></div>
+      <div class="form-group"><label>单体电池电压 (V)</label>
+        <select id="btCell"><option value="12">12V（铅酸阀控）</option><option value="2">2V（铅酸固定型）</option><option value="3.2">3.2V（磷酸铁锂）</option></select>
+      </div>
+      <div class="form-group"><label>老化系数 Kage</label><input type="number" id="btAge" value="1.25" step="0.05"></div>
+    </div>
+    <button class="btn" onclick="calcBattery()">计算</button>
+    <div class="result hidden" id="btResult"></div>
+    <div class="note">计算方法：C = P×T / (U×η×DOD) × 温度修正 × 老化系数。温度低于25°C时按 0.6%/°C 修正。结果含串联节数、并联组数与标准容量建议。</div>
   </div>
 
   <footer class="footer">
@@ -657,6 +680,35 @@ function calcConduit(){
     ['推荐穿线管',selected?selected+'mm（SC焊接钢管）':'超出常规规格'],
     ['管内径',selected?fmt(conduitID[selected],1)+' mm':'—'],
     ['截面利用率',selected?fmt(totalArea/(Math.PI*Math.pow(conduitID[selected]/2,2))*100,1)+'%（≤40%）':'—'],
+  ]);
+}
+
+// Battery capacity
+function calcBattery(){
+  const P = parseFloat(document.getElementById('btP').value);
+  const T = parseFloat(document.getElementById('btT').value);
+  const U = parseFloat(document.getElementById('btU').value);
+  const eta = parseFloat(document.getElementById('btEta').value) || 0.9;
+  const dod = parseFloat(document.getElementById('btDod').value) || 0.8;
+  const temp = parseFloat(document.getElementById('btTemp').value) || 25;
+  const cell = parseFloat(document.getElementById('btCell').value);
+  const age = parseFloat(document.getElementById('btAge').value) || 1.25;
+  if(!P || !T){ alert('请输入负载功率和备电时间'); return; }
+  const I = P / (U * eta);
+  const tempK = temp < 25 ? 1 + (25 - temp) * 0.006 : 1;
+  const C = P * T / (U * eta * dod) * tempK * age;
+  const series = Math.max(1, Math.round(U / cell));
+  // Max practical single-battery capacity per cell voltage type (Ah)
+  const maxSingle = cell === 12 ? 200 : (cell === 2 ? 1000 : 280);
+  const parallel = Math.max(1, Math.ceil(C / maxSingle));
+  const perString = Math.ceil(C / parallel / 5) * 5; // round up to 5 Ah
+  show('btResult','🔋 蓄电池容量计算结果',[
+    ['放电电流 I', fmt(I,1)+' A'],
+    ['温度修正系数', fmt(tempK,3)],
+    ['计算所需容量 C', fmt(C,1)+' Ah'],
+    ['推荐配置', parallel+' 串 × '+perString+' Ah（共 '+parallel*perString+' Ah）'],
+    ['串联节数（'+cell+'V单体）', series+' 节'],
+    ['备电时间验证', fmt(parallel*perString*U*eta*dod/(P*tempK*age),2)+' h'],
   ]);
 }
 </script>
