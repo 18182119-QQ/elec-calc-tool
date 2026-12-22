@@ -56,6 +56,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="shortcircuit">短路电流</button>
   <button data-tab="voltagedrop">电压降</button>
   <button data-tab="lighting">照度计算</button>
+  <button data-tab="service">定制服务</button>
 </div>
 
 <div class="container">
@@ -65,6 +66,38 @@ header p{font-size:14px;opacity:.85}
       <p>含批量计算、报告导出、更多规范参数。永久使用。</p>
     </div>
     <button class="btn" onclick="alert('专业版即将上线，请关注更新！')">获取专业版</button>
+  </div>
+
+  <!-- 定制服务 -->
+  <div class="card hidden" id="tab-service">
+    <h2>🛠️ 专业定制服务</h2>
+    <p style="margin-bottom:16px;color:#666">需要更复杂的计算、批量处理、报告生成或专项分析？我们提供以下服务：</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+      <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e0e8f0">
+        <h4 style="color:#1a3a5c;margin-bottom:8px">📊 定制计算工具</h4>
+        <p style="font-size:13px;color:#666">根据您的具体需求开发专属计算模板（Excel/Web）</p>
+        <p style="font-size:12px;color:#999;margin-top:8px">参考价：¥200~2000</p>
+      </div>
+      <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e0e8f0">
+        <h4 style="color:#1a3a5c;margin-bottom:8px">📋 工程计算书</h4>
+        <p style="font-size:13px;color:#666">变压器选型、短路计算、电缆敷设等完整计算书</p>
+        <p style="font-size:12px;color:#999;margin-top:8px">参考价：¥300~1500/项</p>
+      </div>
+      <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e0e8f0">
+        <h4 style="color:#1a3a5c;margin-bottom:8px">☀️ 光伏项目测算</h4>
+        <p style="font-size:13px;color:#666">分布式/集中式光伏投资收益分析、回收期测算</p>
+        <p style="font-size:12px;color:#999;margin-top:8px">参考价：¥500~3000/项目</p>
+      </div>
+      <div style="background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e0e8f0">
+        <h4 style="color:#1a3a5c;margin-bottom:8px">🏢 节能改造方案</h4>
+        <p style="font-size:13px;color:#666">建筑节能改造可行性分析、效益测算、方案报告</p>
+        <p style="font-size:12px;color:#999;margin-top:8px">参考价：¥2000~10000/项目</p>
+      </div>
+    </div>
+    <div style="background:#fff3cd;padding:16px;border-radius:8px;text-align:center">
+      <p style="font-size:15px;font-weight:600;color:#856404">📞 联系方式</p>
+      <p style="font-size:14px;color:#333;margin-top:8px">请通过 GitHub Issues 联系我们：<a href="https://github.com/18182119-QQ/elec-calc-tool/issues" target="_blank" style="color:#2d6a9f">提交需求</a></p>
+    </div>
   </div>
 
   <!-- 负荷计算 -->
