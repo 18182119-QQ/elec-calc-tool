@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电气计算工具集 | Professional Electrical Calculator</title>
+<meta name="description" content="面向中国电气工程师的专业在线计算工具：负荷计算、电缆选型、变压器容量、光伏收益、短路电流、电压降。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f0f2f5;color:#333;line-height:1.6}
+header{background:linear-gradient(135deg,#1a3a5c 0%,#2d6a9f 100%);color:#fff;padding:40px 20px;text-align:center}
+header h1{font-size:28px;margin-bottom:8px}
+header p{font-size:14px;opacity:.85}
+.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:20px;background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:0;z-index:10}
+.nav button{padding:8px 16px;border:1px solid #d0d0d0;border-radius:20px;background:#fff;cursor:pointer;font-size:14px;transition:.2s}
+.nav button:hover{background:#2d6a9f;color:#fff;border-color:#2d6a9f}
+.nav button.active{background:#2d6a9f;color:#fff;border-color:#2d6a9f}
+.container{max-width:900px;margin:0 auto;padding:24px}
+.card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);padding:24px;margin-bottom:24px}
+.card h2{font-size:20px;color:#1a3a5c;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #e8f0f8}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:#555}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid #d0d0d0;border-radius:6px;font-size:14px}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#2d6a9f;box-shadow:0 0 0 2px rgba(45,106,159,.15)}
+.btn{display:inline-block;padding:12px 24px;background:#2d6a9f;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer;transition:.2s}
+.btn:hover{background:#1a3a5c}
+.result{background:#f8fafc;border:1px solid #e0e8f0;border-radius:8px;padding:20px;margin-top:20px}
+.result h3{font-size:16px;color:#1a3a5c;margin-bottom:12px}
+.result-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef0f2;font-size:14px}
+.result-row:last-child{border-bottom:none}
+.result-row .val{font-weight:700;color:#2d6a9f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.note{font-size:12px;color:#888;margin-top:8px;padding:8px;background:#fff8e0;border-radius:4px}
+.footer{text-align:center;padding:24px;font-size:12px;color:#999}
+.footer a{color:#2d6a9f;text-decoration:none}
+.premium-banner{background:linear-gradient(90deg,#ff6b35,#ff8c42);color:#fff;padding:16px 24px;border-radius:12px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center}
+.premium-banner h3{font-size:16px;margin-bottom:4px}
+.premium-banner p{font-size:13px;opacity:.9}
+.premium-banner .btn{background:#fff;color:#ff6b35;font-size:13px;padding:8px 16px;white-space:nowrap}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ 电气计算工具集</h1>
+  <p>面向中国电气工程师 · 基于国标规范 · 免费 & 专业</p>
+</header>
+
+<div class="nav" id="nav">
+  <button class="active" data-tab="load">负荷计算</button>
+  <button data-tab="cable">电缆选型</button>
+  <button data-tab="transformer">变压器容量</button>
+  <button data-tab="pv">光伏收益</button>
+  <button data-tab="shortcircuit">短路电流</button>
+  <button data-tab="voltagedrop">电压降</button>
+  <button data-tab="lighting">照度计算</button>
+</div>
+
+<div class="container">
+  <div class="premium-banner">
+    <div>
+      <h3>🎁 专业版限时免费</h3>
+      <p>含批量计算、报告导出、更多规范参数。永久使用。</p>
+    </div>
+    <button class="btn" onclick="alert('专业版即将上线，请关注更新！')">获取专业版</button>
+  </div>
+
+  <!-- 负荷计算 -->
+  <div class="card" id="tab-load">
+    <h2>📋 负荷计算（需要系数法）</h2>
+    <div class="grid">
+      <div class="form-group"><label>设备名称</label><input type="text" id="loadName" placeholder="如：照明回路"></div>
+      <div class="form-group"><label>设备功率 Pe (kW)</label><input type="number" id="loadPe" placeholder="设备安装容量"></div>
+      <div class="form-group"><label>需要系数 Kx</label><input type="number" id="loadKx" step="0.01" placeholder="0~1，如0.8"></div>
+      <div class="form-group"><label>功率因数 cosφ</label><input type="number" id="loadCos" step="0.01" placeholder="0~1，如0.85"></div>
+    </div>
+    <button class="btn" onclick="calcLoad()">计算</button>
+    <div class="result hidden" id="loadResult"></div>
+    <div class="note">依据 GB 50052-2009《供配电系统设计规范》需要系数法。常用Kx：照明0.8~0.9，动力0.3~0.7，空调0.7~0.8。</div>
+  </div>
+
+  <!-- 电缆选型 -->
+  <div class="card hidden" id="tab-cable">
+    <h2>🔌 电缆截面选型</h2>
+    <div class="grid">
+      <div class="form-group"><label>计算电流 Ijs (A)</label><input type="number" id="cableI" placeholder="计算电流"></div>
+      <div class="form-group"><label>敷设方式</label>
+        <select id="cableMode">
+          <option value="1">穿管暗敷</option>
+          <option value="0.85">桥架/明敷</option>
+          <option value="0.7">直埋</option>
+        </select>
+      </div>
+      <div class="form-group"><label>电缆类型</label>
+        <select id="cableType">
+          <option value="Cu">铜芯</option>
+          <option value="Al">铝芯</option>
+        </select>
+      </div>
+      <div class="form-group"><label>绝缘材料</label>
+        <select id="cableIns">
+          <option value="PVC">PVC</option>
+          <option value="XLPE">XLPE(交联聚乙烯)</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" onclick="calcCable()">选型</button>
+    <div class="result hidden" id="cableResult"></div>
+    <div class="note">参考 GB/T 16895 / GB 50054 载流量数据。实际选型需结合环境温度修正、并列敷设系数。</div>
+  </div>
+
+  <!-- 变压器容量 -->
+  <div class="card hidden" id="tab-transformer">
+    <h2>🔋 变压器容量计算</h2>
+    <div class="grid">
+      <div class="form-group"><label>总计算负荷 P30 (kW)</label><input type="number" id="trP30" placeholder="总有功计算负荷"></div>
+      <div class="form-group"><label>总功率因数 cosφ</label><input type="number" id="trCos" step="0.01" value="0.9"></div>
+      <div class="form-group"><label>负荷率 β</label><input type="number" id="trBeta" step="0.01" value="0.85" placeholder="建议0.75~0.85"></div>
+      <div class="form-group"><label>变压器台数</label>
+        <select id="trCount"><option value="1">1台</option><option value="2">2台</option></select>
+      </div>
+    </div>
+    <button class="btn" onclick="calcTransformer()">计算</button>
+    <div class="result hidden" id="trResult"></div>
+    <div class="note">单台变压器负荷率宜取75%~85%。GB 50052：变压器容量应根据计算负荷选择。</div>
+  </div>
+
+  <!-- 光伏收益 -->
+  <div class="card hidden" id="tab-pv">
+    <h2>☀️ 光伏系统发电量与收益测算</h2>
+    <div class="grid">
+      <div class="form-group"><label>装机容量 (kWp)</label><input type="number" id="pvCap" placeholder="如100"></div>
+      <div class="form-group"><label>年有效利用小时数 (h)</label><input type="number" id="pvHours" value="1200" placeholder="重庆约1000~1100"></div>
+      <div class="form-group"><label>系统效率 η</label><input type="number" id="pvEff" step="0.01" value="0.80"></div>
+      <div class="form-group"><label>自用电价 (元/kWh)</label><input type="number" id="pvPrice" step="0.01" value="0.65"></div>
+      <div class="form-group"><label>余电上网电价 (元/kWh)</label><input type="number" id="pvGrid" step="0.01" value="0.39"></div>
+      <div class="form-group"><label>自用比例 (%)</label><input type="number" id="pvSelfRatio" value="80"></div>
+      <div class="form-group"><label>总投资 (万元)</label><input type="number" id="pvCost" placeholder="如40"></div>
+      <div class="form-group"><label>系统寿命 (年)</label><input type="number" id="pvLife" value="25"></div>
+    </div>
+    <button class="btn" onclick="calcPV()">测算</button>
+    <div class="result hidden" id="pvResult"></div>
+  </div>
+
+  <!-- 短路电流 -->
+  <div class="card hidden" id="tab-shortcircuit">
+    <h2>⚡ 短路电流估算（无限大容量系统）</h2>
+    <div class="grid">
+      <div class="form-group"><label>系统电压 (kV)</label>
+        <select id="scV"><option value="0.4">0.4kV(380V)</option><option value="10">10kV</option><option value="35">35kV</option><option value="110">110kV</option></select>
+      </div>
+      <div class="form-group"><label>变压器容量 S (kVA)</label><input type="number" id="scS" placeholder="如1000"></div>
+      <div class="form-group"><label>短路电压 Uk%</label><input type="number" id="scUk" step="0.1" value="4.5"></div>
+      <div class="form-group"><label>系统容量 Ss (MVA)</label><input type="number" id="scSs" value="100" placeholder="系统短路容量"></div>
+    </div>
+    <button class="btn" onclick="calcShortCircuit()">计算</button>
+    <div class="result hidden" id="scResult"></div>
+    <div class="note">简化计算：忽略线路阻抗，按无限大容量电源考虑。精确计算请使用专业软件。</div>
+  </div>
+
+  <!-- 电压降 -->
+  <div class="card hidden" id="tab-voltagedrop">
+    <h2>📉 线路电压降计算</h2>
+    <div class="grid">
+      <div class="form-group"><label>负荷电流 I (A)</label><input type="number" id="vdI" placeholder="计算电流"></div>
+      <div class="form-group"><label>线路长度 L (m)</label><input type="number" id="vdL" placeholder="单程距离"></div>
+      <div class="form-group"><label>电缆截面 S (mm²)</label><input type="number" id="vdS" placeholder="如16"></div>
+      <div class="form-group"><label>导体材料</label>
+        <select id="vdMat"><option value="Cu">铜(ρ=0.0175)</option><option value="Al">铝(ρ=0.0294)</option></select>
+      </div>
+      <div class="form-group"><label>系统电压 (V)</label><input type="number" id="vdV" value="380"></div>
+      <div class="form-group"><label>功率因数 cosφ</label><input type="number" id="vdCos" step="0.01" value="0.8"></div>
+    </div>
+    <button class="btn" onclick="calcVD()">计算</button>
+    <div class="result hidden" id="vdResult"></div>
+    <div class="note">GB 50052：电动机端电压偏移≤±5%，照明≤+5%/-2.5%。</div>
+  </div>
+
+  <!-- 照度计算 -->
+  <div class="card hidden" id="tab-lighting">
+    <h2>💡 照度与灯具数量估算（利用系数法）</h2>
+    <div class="grid">
+      <div class="form-group"><label>房间面积 A (m²)</label><input type="number" id="liArea" placeholder="如50"></div>
+      <div class="form-group"><label>目标照度 E (lx)</label><input type="number" id="liE" value="300" placeholder="办公300，走廊100"></div>
+      <div class="form-group"><label>灯具光通量 Φ (lm)</label><input type="number" id="liLumen" value="3000" placeholder="单灯总光通量"></div>
+      <div class="form-group"><label>利用系数 CU</label><input type="number" id="liCU" step="0.01" value="0.6"></div>
+      <div class="form-group"><label>维护系数 MF</label><input type="number" id="liMF" step="0.01" value="0.8"></div>
+    </div>
+    <button class="btn" onclick="calcLighting()">计算</button>
+    <div class="result hidden" id="liResult"></div>
+    <div class="note">依据 GB 50034《建筑照明设计标准》。办公300lx、教室300lx、商场500lx、走廊100lx。</div>
+  </div>
+
+  <footer class="footer">
+    <p>© 2026 电气计算工具集 · <a href="https://github.com/18182119-QQ" target="_blank">GitHub</a></p>
+    <p>本工具结果供参考，工程设计请以专业软件和规范为准。</p>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+  });
+});
+
+function fmt(n,d=2){return isNaN(n)?'—':n.toLocaleString('zh-CN',{maximumFractionDigits:d})}
+
+function calcLoad(){
+  const pe=parseFloat(document.getElementById('loadPe').value);
+  const kx=parseFloat(document.getElementById('loadKx').value);
+  const cos=parseFloat(document.getElementById('loadCos').value);
+  if(!pe||!kx||!cos)return alert('请填写完整参数');
+  const p30=pe*kx, q30=p30*Math.tan(Math.acos(cos)), s30=p30/cos, i30=s30*1000/(Math.sqrt(3)*380);
+  const name=document.getElementById('loadName').value||'负荷';
+  show('loadResult','📋 负荷计算结果',[
+    ['设备名称',name],
+    ['安装容量 Pe',fmt(pe)+' kW'],
+    ['计算有功功率 P30',fmt(p30)+' kW'],
+    ['计算无功功率 Q30',fmt(q30)+' kvar'],
+    ['计算视在功率 S30',fmt(s30)+' kVA'],
+    ['计算电流 I30',fmt(i30)+' A'],
+  ]);
+}
+
+const ampacity={
+  Cu:{PVC:{1.5:15,2.5:21,4:28,6:36,10:50,16:66,25:88,35:110,50:140,70:175,95:210,120:240,150:275,185:320,240:375},XLPE:{1.5:20,2.5:27,4:36,6:46,10:63,16:85,25:112,35:138,50:168,70:213,95:258,120:298,150:340,185:395,240:465}},
+  Al:{PVC:{2.5:16,4:22,6:28,10:39,16:52,25:68,35:85,50:108,70:136,95:163,120:186,150:213,185:248,240:291},XLPE:{2.5:20,4:27,6:35,10:48,16:65,25:85,35:106,50:130,70:164,95:197,120:227,150:260,185:301,240:355}}
+};
+
+function calcCable(){
+  const i=parseFloat(document.getElementById('cableI').value);
+  const mode=parseFloat(document.getElementById('cableMode').value);
+  const mat=document.getElementById('cableType').value;
+  const ins=document.getElementById('cableIns').value;
+  if(!i)return alert('请填写计算电流');
+  const effective=i/mode;
+  const table=ampacity[mat][ins];
+  const sizes=Object.keys(table).map(Number).sort((a,b)=>a-b);
+  const selected=sizes.find(s=>table[s]>=effective);
+  const rows=[
+    ['计算电流',fmt(i)+' A'],
+    ['修正后需载流量',fmt(effective)+' A'],
+    ['导体/绝缘',mat+' / '+ins],
+  ];
+  if(selected){rows.push(['推荐截面',selected+' mm²']);rows.push(['对应载流量',table[selected]+' A'])}
+  else rows.push(['推荐截面','超出常规规格，请并联或选用母线']);
+  show('cableResult','🔌 电缆选型结果',rows);
+}
+
+function calcTransformer(){
+  const p=parseFloat(document.getElementById('trP30').value);
+  const cos=parseFloat(document.getElementById('trCos').value);
+  const beta=parseFloat(document.getElementById('trBeta').value);
+  const n=parseInt(document.getElementById('trCount').value);
+  if(!p||!cos||!beta)return alert('请填写完整参数');
+  const s30=p/cos, perS=s30/(n*beta);
+  const std=[200,250,315,400,500,630,800,1000,1250,1600,2000,2500];
+  const rec=std.find(v=>v>=perS)||'需多台组合';
+  show('trResult','🔋 变压器选型结果',[
+    ['总计算负荷',fmt(p)+' kW / '+fmt(s30)+' kVA'],
+    ['单台需容量',fmt(perS)+' kVA'],
+    ['推荐标准容量',typeof rec==='number'?rec+' kVA':rec],
+    ['负荷率 β',fmt(beta*100)+'%'],
+    ['变压器台数',n+' 台'],
+  ]);
+}
+
+function calcPV(){
+  const cap=parseFloat(document.getElementById('pvCap').value);
+  const hours=parseFloat(document.getElementById('pvHours').value);
+  const eff=parseFloat(document.getElementById('pvEff').value);
+  const price=parseFloat(document.getElementById('pvPrice').value);
+  const grid=parseFloat(document.getElementById('pvGrid').value);
+  const selfR=parseFloat(document.getElementById('pvSelfRatio').value)/100;
+  const cost=parseFloat(document.getElementById('pvCost').value);
+  const life=parseFloat(document.getElementById('pvLife').value);
+  if(!cap||!hours||!cost)return alert('请填写完整参数');
+  const annualKwh=cap*hours*eff;
+  const selfKwh=annualKwh*selfR, gridKwh=annualKwh*(1-selfR);
+  const annualIncome=selfKwh*price+gridKwh*grid;
+  const payback=cost*10000/annualIncome;
+  const roi=(annualIncome/(cost*10000)*100);
+  const totalIncome=annualIncome*life;
+  show('pvResult','☀️ 光伏收益测算结果',[
+    ['年发电量',fmt(annualKwh,0)+' kWh'],
+    ['自用电量',fmt(selfKwh,0)+' kWh'],
+    ['上网电量',fmt(gridKwh,0)+' kWh'],
+    ['年收益',fmt(annualIncome,0)+' 元'],
+    ['静态投资回收期',fmt(payback,1)+' 年'],
+    ['年化收益率(静态)',fmt(roi,1)+'%'],
+    [life+'年累计收益',fmt(totalIncome,0)+' 元'],
+    ['净收益(不含运维)',fmt(totalIncome-cost*10000,0)+' 元'],
+  ]);
+}
+
+function calcShortCircuit(){
+  const kv=parseFloat(document.getElementById('scV').value);
+  const s=parseFloat(document.getElementById('scS').value);
+  const uk=parseFloat(document.getElementById('scUk').value);
+  const ss=parseFloat(document.getElementById('scSs').value);
+  if(!s||!uk||!ss)return alert('请填写完整参数');
+  const xt=uk/100*Math.pow(kv,2)/s*1000;
+  const xs=Math.pow(kv,2)/ss/1000;
+  const zt=xt+xs;
+  const ik=kv*1000/(Math.sqrt(3)*zt);
+  show('scResult','⚡ 短路电流结果',[
+    ['变压器阻抗',fmt(xt,4)+' Ω'],
+    ['系统阻抗',fmt(xs,4)+' Ω'],
+    ['总阻抗',fmt(zt,4)+' Ω'],
+    ['三相短路电流 Ik(3)',fmt(ik,0)+' A = '+fmt(ik/1000,1)+' kA'],
+    ['短路容量 Sk',fmt(Math.sqrt(3)*kv*ik/1000,1)+' MVA'],
+  ]);
+}
+
+function calcVD(){
+  const i=parseFloat(document.getElementById('vdI').value);
+  const l=parseFloat(document.getElementById('vdL').value);
+  const s=parseFloat(document.getElementById('vdS').value);
+  const mat=document.getElementById('vdMat').value;
+  const v=parseFloat(document.getElementById('vdV').value);
+  const cos=parseFloat(document.getElementById('vdCos').value);
+  if(!i||!l||!s)return alert('请填写完整参数');
+  const rho=mat==='Cu'?0.0175:0.0294;
+  const r=rho*l*2/s/1000;
+  const dv=Math.sqrt(3)*i*r*cos;
+  const pct=dv/v*100;
+  const ok=pct<=5;
+  show('vdResult','📉 电压降结果',[
+    ['线路电阻',fmt(r,4)+' Ω'],
+    ['电压降 ΔU',fmt(dv,2)+' V'],
+    ['电压降百分比',fmt(pct,2)+'%'],
+    ['是否满足规范(≤5%)',ok?'✅ 满足':'❌ 不满足，需增大截面'],
+  ]);
+}
+
+function calcLighting(){
+  const a=parseFloat(document.getElementById('liArea').value);
+  const e=parseFloat(document.getElementById('liE').value);
+  const lumen=parseFloat(document.getElementById('liLumen').value);
+  const cu=parseFloat(document.getElementById('liCU').value);
+  const mf=parseFloat(document.getElementById('liMF').value);
+  if(!a||!e||!lumen)return alert('请填写完整参数');
+  const totalFlux=a*e/(cu*mf);
+  const count=Math.ceil(totalFlux/lumen);
+  const lp=a/count;
+  show('liResult','💡 照明计算结果',[
+    ['房间面积',fmt(a,1)+' m²'],
+    ['所需总光通量',fmt(totalFlux,0)+' lm'],
+    ['推荐灯具数量',count+' 盏'],
+    ['单位面积功率',fmt(lp,2)+' lm/m²'],
+  ]);
+}
+
+function show(id,title,rows){
+  const el=document.getElementById(id);
+  let html='<h3>'+title+'</h3>';
+  rows.forEach(r=>{html+='<div class="result-row"><span>'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'});
+  el.innerHTML=html;
+  el.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
