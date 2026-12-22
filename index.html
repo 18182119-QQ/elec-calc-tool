@@ -21,7 +21,19 @@
   "applicationCategory":"EngineeringApplication",
   "operatingSystem":"Any",
   "offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},
-  "description":"面向中国电气工程师的免费在线计算工具，包含负荷计算、电缆选型、变压器容量、光伏收益、短路电流、电压降、照度计算共7个模块。"
+  "description":"面向中国电气工程师的免费在线计算工具，包含负荷计算、电缆综合选型、变压器容量、光伏收益、短路电流、电压降、照度、无功补偿、建筑能耗、穿管选择、蓄电池容量、电费计算共13个模块。"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {"@type":"Question","name":"电气计算工具集是否免费？","acceptedAnswer":{"@type":"Answer","text":"完全免费，无需注册登录，浏览器直接使用。数据仅在本地计算，不上传服务器。"}},
+    {"@type":"Question","name":"电缆综合选型如何校验电压降？","acceptedAnswer":{"@type":"Answer","text":"按70°C工作温度修正导体电阻，电抗取0.08Ω/km，自动选取同时满足载流量与允许电压降（默认5%）的最小标准截面。"}},
+    {"@type":"Question","name":"光伏收益计算包含哪些因素？","acceptedAnswer":{"@type":"Answer","text":"包含组件衰减、运维成本、贷款利息、自发自用比例与碳减排收益的25年逐年现金流模型。"}},
+    {"@type":"Question","name":"计算依据哪些规范？","acceptedAnswer":{"@type":"Answer","text":"主要依据GB 50052供配电系统设计规范、GB 50054低压配电设计规范、GB 50303建筑电气工程施工质量验收规范等国家标准。"}}
+  ]
 }
 </script>
 <style>
@@ -88,6 +100,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="energy">建筑能耗</button>
   <button data-tab="conduit">穿管选择</button>
   <button data-tab="battery">蓄电池容量</button>
+  <button data-tab="electricity">电费计算</button>
   <button data-tab="service">定制服务</button>
 </div>
 
@@ -369,6 +382,25 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcBattery()">计算</button>
     <div class="result hidden" id="btResult"></div>
     <div class="note">计算方法：C = P×T / (U×η×DOD) × 温度修正 × 老化系数。温度低于25°C时按 0.6%/°C 修正。结果含串联节数、并联组数与标准容量建议。</div>
+  </div>
+
+  <!-- 电费计算 -->
+  <div class="card hidden" id="tab-electricity">
+    <h2>💰 电费计算（峰谷平分时电价）</h2>
+    <div class="grid">
+      <div class="form-group"><label>月用电量 (kWh)</label><input type="number" id="elQ" placeholder="如50000"></div>
+      <div class="form-group"><label>峰段占比 (%)</label><input type="number" id="elF" value="40"></div>
+      <div class="form-group"><label>平段占比 (%)</label><input type="number" id="elM" value="40"></div>
+      <div class="form-group"><label>谷段占比 (%)</label><input type="number" id="elG" value="20"></div>
+      <div class="form-group"><label>峰段电价 (元/kWh)</label><input type="number" id="elPf" value="1.0" step="0.01"></div>
+      <div class="form-group"><label>平段电价 (元/kWh)</label><input type="number" id="elPm" value="0.6" step="0.01"></div>
+      <div class="form-group"><label>谷段电价 (元/kWh)</label><input type="number" id="elPg" value="0.3" step="0.01"></div>
+      <div class="form-group"><label>变压器容量 (kVA，可选)</label><input type="number" id="elCap" placeholder="填了则计基本电费"></div>
+      <div class="form-group"><label>基本电价 (元/kVA·月)</label><input type="number" id="elBase" value="25" step="0.5"></div>
+    </div>
+    <button class="btn" onclick="calcElectricity()">计算</button>
+    <div class="result hidden" id="elResult"></div>
+    <div class="note">基本电费按变压器容量计收（也可按最大需量，需量电价一般为容量电价的1.5~1.7倍）。峰谷平时段电价以当地目录电价为准。</div>
   </div>
 
   <footer class="footer">
@@ -789,6 +821,38 @@ function calcCableCombo(){
     rows.push(['建议','增大截面/缩短距离/提高电压等级/并联']);
   }
   show('cbResult','🧮 电缆综合选型结果',rows);
+}
+
+// Electricity bill (TOU)
+function calcElectricity(){
+  const Q=parseFloat(document.getElementById('elQ').value);
+  const f=parseFloat(document.getElementById('elF').value);
+  const m=parseFloat(document.getElementById('elM').value);
+  const g=parseFloat(document.getElementById('elG').value);
+  const pf=parseFloat(document.getElementById('elPf').value);
+  const pm=parseFloat(document.getElementById('elPm').value);
+  const pg=parseFloat(document.getElementById('elPg').value);
+  const cap=parseFloat(document.getElementById('elCap').value);
+  const base=parseFloat(document.getElementById('elBase').value)||25;
+  if(!Q)return alert('请填写月用电量');
+  if(f+m+g!==100)return alert('峰/平/谷占比之和必须等于100%');
+  const bill=(n,p)=>Q*n/100*p;
+  const bf=bill(f,pf), bm=bill(m,pm), bg=bill(g,pg);
+  const be=cap?cap*base:0;
+  const total=bf+bm+bg+be;
+  const touE=bf+bm+bg;
+  const flatE=Q*pm;
+  const rows=[
+    ['峰段电费',fmt(bf)+' 元（'+fmt(Q*f/100,0)+' kWh）'],
+    ['平段电费',fmt(bm)+' 元（'+fmt(Q*m/100,0)+' kWh）'],
+    ['谷段电费',fmt(bg)+' 元（'+fmt(Q*g/100,0)+' kWh）'],
+  ];
+  if(cap)rows.push(['基本电费',fmt(be)+' 元（'+cap+' kVA × '+base+' 元）']);
+  rows.push(['月度总电费',fmt(total)+' 元']);
+  rows.push(['平均电价',fmt(total/Q,3)+' 元/kWh']);
+  rows.push(['若全按平段电价（电量电费）',fmt(flatE)+' 元（分时比平段贵 '+fmt(touE-flatE,0)+' 元）']);
+  rows.push(['谷段利用价值','谷段比峰段便宜 '+fmt(pf-pg,2)+' 元/kWh，移峰填谷可显著降费']);
+  show('elResult','💰 电费计算结果',rows);
 }
 </script>
 </body>
