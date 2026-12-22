@@ -84,6 +84,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="voltagedrop">电压降</button>
   <button data-tab="lighting">照度计算</button>
   <button data-tab="reactive">无功补偿</button>
+  <button data-tab="energy">建筑能耗</button>
   <button data-tab="service">定制服务</button>
 </div>
 
@@ -277,6 +278,31 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcReactive()">计算</button>
     <div class="result hidden" id="rcResult"></div>
     <div class="note">GB 50052：高压侧功率因数应不低于0.9。低压侧补偿至0.95通常经济合理。电容器组应自动投切。</div>
+  </div>
+
+  <!-- 建筑能耗 -->
+  <div class="card hidden" id="tab-energy">
+    <h2>🏢 建筑年能耗与节能改造效益估算</h2>
+    <p style="font-size:13px;color:#888;margin-bottom:12px">适用于办公、商业、厂房等建筑的年用电量估算及节能改造收益分析。</p>
+    <div class="grid">
+      <div class="form-group"><label>建筑面积 (m²)</label><input type="number" id="enArea" placeholder="如5000"></div>
+      <div class="form-group"><label>建筑类型</label>
+        <select id="enType">
+          <option value="60">办公建筑（60 kWh/m²/年）</option>
+          <option value="90">商场/超市（90 kWh/m²/年）</option>
+          <option value="45">学校（45 kWh/m²/年）</option>
+          <option value="80">医院（80 kWh/m²/年）</option>
+          <option value="110">工业厂房（110 kWh/m²/年）</option>
+          <option value="35">住宅（35 kWh/m²/年）</option>
+        </select>
+      </div>
+      <div class="form-group"><label>电价 (元/kWh)</label><input type="number" id="enPrice" step="0.01" value="0.65"></div>
+      <div class="form-group"><label>节能改造节电率 (%)</label><input type="number" id="enSave" value="20" placeholder="LED+空调节能约15~30%"></div>
+      <div class="form-group"><label>改造总投资 (万元)</label><input type="number" id="enCost" placeholder="如50"></div>
+    </div>
+    <button class="btn" onclick="calcEnergy()">测算</button>
+    <div class="result hidden" id="enResult"></div>
+    <div class="note">年能耗指标参考 GB/T 51161《民用建筑能耗标准》。实际能耗请结合能耗监测数据。</div>
   </div>
 
   <footer class="footer">
@@ -554,6 +580,35 @@ function calcReactive(){
     ['推荐标准容量',typeof rec==='number'?rec+' kvar':rec],
     ['建议分组投切',capCount+' 组 × 30kvar'],
     ['补偿后 S30',fmt(p/cos2)+' kVA'],
+  ]);
+}
+
+function calcEnergy(){
+  const area=parseFloat(document.getElementById('enArea').value);
+  const type=parseFloat(document.getElementById('enType').value);
+  const price=parseFloat(document.getElementById('enPrice').value);
+  const save=parseFloat(document.getElementById('enSave').value)/100;
+  const cost=parseFloat(document.getElementById('enCost').value);
+  if(!area)return alert('请填写建筑面积');
+  const annualKwh=area*type;
+  const annualCost=annualKwh*price;
+  const savedKwh=annualKwh*save;
+  const savedCost=savedKwh*price;
+  const carbon=annualKwh*0.000581;
+  const savedCarbon=savedKwh*0.000581;
+  const payback=cost>0?cost*10000/savedCost:0;
+  show('enResult','🏢 建筑能耗测算结果',[
+    ['建筑面积',fmt(area,0)+' m²'],
+    ['年用电量',fmt(annualKwh,0)+' kWh'],
+    ['年电费',fmt(annualCost,0)+' 元'],
+    ['年碳排放',fmt(carbon,1)+' 吨CO₂'],
+    ['—— 节能改造后 ——',''],
+    ['节电率',fmt(save*100,1)+'%'],
+    ['年节电量',fmt(savedKwh,0)+' kWh'],
+    ['年节约电费',fmt(savedCost,0)+' 元'],
+    ['年减碳量',fmt(savedCarbon,1)+' 吨CO₂'],
+    ['改造回收期',payback>0?fmt(payback,1)+' 年':'未填改造投资'],
+    ['年化改造ROI',cost>0?fmt(savedCost/(cost*10000)*100,1)+'%':'—'],
   ]);
 }
 </script>
