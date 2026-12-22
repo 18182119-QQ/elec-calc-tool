@@ -1,0 +1,10 @@
+name: Submit IndexNow
+on:
+  push:
+    branches: [main]
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -X utf8 submit_indexnow.py
