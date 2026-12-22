@@ -83,6 +83,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="shortcircuit">短路电流</button>
   <button data-tab="voltagedrop">电压降</button>
   <button data-tab="lighting">照度计算</button>
+  <button data-tab="reactive">无功补偿</button>
   <button data-tab="service">定制服务</button>
 </div>
 
@@ -253,6 +254,22 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcLighting()">计算</button>
     <div class="result hidden" id="liResult"></div>
     <div class="note">依据 GB 50034《建筑照明设计标准》。办公300lx、教室300lx、商场500lx、走廊100lx。</div>
+  </div>
+
+  <!-- 无功补偿 -->
+  <div class="card hidden" id="tab-reactive">
+    <h2>🔧 无功补偿容量计算</h2>
+    <div class="grid">
+      <div class="form-group"><label>计算有功功率 P30 (kW)</label><input type="number" id="rcP" placeholder="总有功计算负荷"></div>
+      <div class="form-group"><label>补偿前功率因数 cosφ1</label><input type="number" id="rcCos1" step="0.01" value="0.75" placeholder="如0.75"></div>
+      <div class="form-group"><label>补偿后目标功率因数 cosφ2</label><input type="number" id="rcCos2" step="0.01" value="0.95" placeholder="如0.95"></div>
+      <div class="form-group"><label>补偿方式</label>
+        <select id="rcMode"><option value="0">低压集中补偿</option><option value="0.05">高压侧补偿</option></select>
+      </div>
+    </div>
+    <button class="btn" onclick="calcReactive()">计算</button>
+    <div class="result hidden" id="rcResult"></div>
+    <div class="note">GB 50052：高压侧功率因数应不低于0.9。低压侧补偿至0.95通常经济合理。电容器组应自动投切。</div>
   </div>
 
   <footer class="footer">
@@ -472,6 +489,31 @@ function show(id,title,rows){
   rows.forEach(r=>{html+='<div class="result-row"><span>'+r[0]+'</span><span class="val">'+r[1]+'</span></div>'});
   el.innerHTML=html;
   el.classList.remove('hidden');
+}
+
+function calcReactive(){
+  const p=parseFloat(document.getElementById('rcP').value);
+  const cos1=parseFloat(document.getElementById('rcCos1').value);
+  const cos2=parseFloat(document.getElementById('rcCos2').value);
+  const mode=parseFloat(document.getElementById('rcMode').value);
+  if(!p||!cos1||!cos2||cos1>=cos2)return alert('请检查参数：补偿前cosφ应小于目标cosφ');
+  const tan1=Math.tan(Math.acos(cos1)), tan2=Math.tan(Math.acos(cos2));
+  const qc=p*(tan1-tan2);
+  const qcTotal=qc*(1+mode);
+  // Standard capacitor bank sizes in kvar
+  const std=[5,10,15,20,30,40,50,60,80,100,120,150,200,240,300,360,400,500,600,800];
+  const rec=std.find(v=>v>=qcTotal)||Math.ceil(qcTotal/100)*100;
+  const capCount=Math.ceil(qcTotal/30); // 30kvar per step
+  show('rcResult','🔧 无功补偿结果',[
+    ['计算有功 P30',fmt(p)+' kW'],
+    ['补偿前 tanφ1',fmt(tan1)],
+    ['补偿后 tanφ2',fmt(tan2)],
+    ['所需补偿容量 Qc',fmt(qc)+' kvar'],
+    ['实际配置容量',fmt(qcTotal)+' kvar'],
+    ['推荐标准容量',typeof rec==='number'?rec+' kvar':rec],
+    ['建议分组投切',capCount+' 组 × 30kvar'],
+    ['补偿后 S30',fmt(p/cos2)+' kVA'],
+  ]);
 }
 </script>
 </body>
