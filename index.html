@@ -11,6 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://18182119-qq.github.io/elec-calc-tool/">
 <meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <link rel="canonical" href="https://18182119-qq.github.io/elec-calc-tool/">
 <script type="application/ld+json">
 {
@@ -62,25 +63,25 @@ header p{font-size:14px;opacity:.85}
 .result-row .val{font-weight:700;color:#2d6a9f}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
-.note{font-size:12px;color:#888;margin-top:8px;padding:8px;background:#fff8e0;border-radius:4px}
-.footer{text-align:center;padding:24px;font-size:12px;color:#999}
-.footer a{color:#2d6a9f;text-decoration:none}
+.note{font-size:12px;color:#666;margin-top:8px;padding:8px;background:#fff8e0;border-radius:4px}
+.footer{text-align:center;padding:24px;font-size:12px;color:#555}
+.footer a{color:#1a5c8a;text-decoration:underline}
 .premium-banner{background:linear-gradient(90deg,#ff6b35,#ff8c42);color:#fff;padding:16px 24px;border-radius:12px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center}
-.premium-banner h3{font-size:16px;margin-bottom:4px}
+.premium-banner h2{font-size:16px;margin-bottom:4px}
 .premium-banner p{font-size:13px;opacity:.9}
-.premium-banner .btn{background:#fff;color:#ff6b35;font-size:13px;padding:8px 16px;white-space:nowrap}
+.premium-banner .btn{background:#fff;color:#c2410c;font-size:13px;padding:8px 16px;white-space:nowrap}
 .hidden{display:none}
 .load-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}
 .load-table th,.load-table td{border:1px solid #d0d0d0;padding:6px 8px;text-align:left}
 .load-table th{background:#f0f4f8;font-weight:600;font-size:12px;color:#333}
 .load-table input,.load-table select{width:100%;padding:4px 6px;border:1px solid #e0e0e0;border-radius:4px;font-size:13px}
 .load-table .del{color:#cc3300;cursor:pointer;font-weight:bold;padding:0 8px}
-.btn-export{background:#28a745;margin-left:8px}
+.btn-export{background:#146c43;margin-left:8px}
 .btn-export:hover{background:#1e7e34}
 .btn-sm{padding:6px 14px;font-size:13px}
 .qr{display:inline-block;text-align:center;margin-top:6px}
 .qr img{width:110px;height:110px;border:1px solid #e0e0e0;border-radius:8px}
-.qr p{font-size:11px;color:#888;margin-top:4px}
+.qr p{font-size:11px;color:#666;margin-top:4px}
 @media print{
   body{background:#fff}
   .nav,.footer,.premium-banner,.btn{display:none!important}
@@ -114,10 +115,10 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="service">定制服务</button>
 </div>
 
-<div class="container">
+<main class="container">
   <div class="premium-banner">
     <div>
-      <h3>📊 免费下载：电气设计计算书 Excel 模板</h3>
+      <h2>📊 免费下载：电气设计计算书 Excel 模板</h2>
       <p>含负荷计算、电缆选型、光伏收益测算。无需注册，直接下载。</p>
     </div>
     <a class="btn" href="https://github.com/18182119-QQ/elec-calc-tool/releases/latest" target="_blank" style="text-decoration:none">📥 免费下载</a>
@@ -183,7 +184,7 @@ header p{font-size:14px;opacity:.85}
   <!-- 负荷计算 -->
   <div class="card" id="tab-load">
     <h2>📋 批量负荷计算（需要系数法）</h2>
-    <p style="font-size:13px;color:#888;margin-bottom:12px">添加多个负荷回路，自动汇总计算。点击「计算」生成结果，可导出 Excel。</p>
+    <p style="font-size:13px;color:#666;margin-bottom:12px">添加多个负荷回路，自动汇总计算。点击「计算」生成结果，可导出 Excel。</p>
     <table class="load-table" id="loadTable">
       <thead><tr><th>设备名称</th><th>Pe(kW)</th><th>Kx</th><th>cosφ</th><th>操作</th></tr></thead>
       <tbody id="loadBody"></tbody>
@@ -271,7 +272,7 @@ header p{font-size:14px;opacity:.85}
   <!-- 光伏收益 -->
   <div class="card hidden" id="tab-pv">
     <h2>☀️ 光伏系统发电量与收益测算</h2>
-    <p style="font-size:13px;color:#888;margin-bottom:12px">含组件衰减、运维成本、贷款利息、碳减排收益的综合测算模型。</p>
+    <p style="font-size:13px;color:#666;margin-bottom:12px">含组件衰减、运维成本、贷款利息、碳减排收益的综合测算模型。</p>
     <div class="grid">
       <div class="form-group"><label>装机容量 (kWp)</label><input type="number" id="pvCap" placeholder="如100"></div>
       <div class="form-group"><label>年有效利用小时数 (h)</label><input type="number" id="pvHours" value="1200" placeholder="重庆约1000~1100"></div>
@@ -360,7 +361,7 @@ header p{font-size:14px;opacity:.85}
   <!-- 建筑能耗 -->
   <div class="card hidden" id="tab-energy">
     <h2>🏢 建筑年能耗与节能改造效益估算</h2>
-    <p style="font-size:13px;color:#888;margin-bottom:12px">适用于办公、商业、厂房等建筑的年用电量估算及节能改造收益分析。</p>
+    <p style="font-size:13px;color:#666;margin-bottom:12px">适用于办公、商业、厂房等建筑的年用电量估算及节能改造收益分析。</p>
     <div class="grid">
       <div class="form-group"><label>建筑面积 (m²)</label><input type="number" id="enArea" placeholder="如5000"></div>
       <div class="form-group"><label>建筑类型</label>
@@ -442,12 +443,28 @@ header p{font-size:14px;opacity:.85}
     <p>© 2026 电气计算工具集 · <a href="https://github.com/18182119-QQ" target="_blank">GitHub</a></p>
     <p>📖 配套技术文章：<a href="https://18182119-qq.github.io/elec-articles/" target="_blank">光伏收益 · 电缆选型 · 负荷计算 · 变压器选型 · 短路电流 · 电压降 · 蓄电池容量 · 无功补偿 · 节能改造</a></p>
     <div class="qr"><img src="qr-tool.png" alt="电气计算工具集二维码" loading="lazy"><p>手机扫码使用</p></div>
-    <p>🖨️ <a href="javascript:void(0)" onclick="window.print()" style="text-decoration:underline">打印当前计算结果</a>（自动隐藏导航，生成可存档计算单）</p>
+    <p>🖨️ <button onclick="window.print()" style="background:none;border:none;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">打印当前计算结果</button>（自动隐藏导航，生成可存档计算单）</p>
     <p>本工具结果供参考，工程设计请以专业软件和规范为准。</p>
   </footer>
-</div>
+</main>
 
 <script>
+// Accessibility: associate labels with controls; add aria-labels to table inputs
+document.querySelectorAll('.form-group').forEach(g=>{
+  const l=g.querySelector('label');
+  const i=g.querySelector('input,select');
+  if(l&&i&&i.id&&!l.htmlFor)l.htmlFor=i.id;
+});
+document.querySelectorAll('table.load-table').forEach(t=>{
+  const heads=[...t.querySelectorAll('thead th')].map(th=>th.innerText.trim());
+  t.querySelectorAll('tbody tr').forEach(tr=>{
+    [...tr.querySelectorAll('td')].forEach((td,idx)=>{
+      td.querySelectorAll('input,select').forEach(el=>{
+        if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',heads[idx]||'');
+      });
+    });
+  });
+});
 document.querySelectorAll('.nav button').forEach(btn=>{
   btn.addEventListener('click',()=>{
     document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
@@ -465,12 +482,25 @@ function addLoadRow(){
   const tb=document.getElementById('loadBody');
   const tr=document.createElement('tr');
   tr.innerHTML=`
-    <td><input type="text" placeholder="回路名称"></td>
-    <td><input type="number" class="rPe" placeholder="kW"></td>
-    <td><input type="number" class="rKx" step="0.01" placeholder="0.8"></td>
-    <td><input type="number" class="rCos" step="0.01" placeholder="0.85"></td>
+    <td><input type="text" name="rName" placeholder="回路名称"></td>
+    <td><input type="number" name="rPe" class="rPe" placeholder="kW"></td>
+    <td><input type="number" name="rKx" class="rKx" step="0.01" placeholder="0.8"></td>
+    <td><input type="number" name="rCos" class="rCos" step="0.01" placeholder="0.85"></td>
     <td><span class="del" onclick="this.closest('tr').remove()">✕</span></td>`;
   tb.appendChild(tr);
+  applyTableAria();
+}
+function applyTableAria(){
+  document.querySelectorAll('table.load-table').forEach(t=>{
+    const heads=[...t.querySelectorAll('thead th')].map(th=>th.innerText.trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>{
+      [...tr.querySelectorAll('td')].forEach((td,idx)=>{
+        td.querySelectorAll('input,select').forEach(el=>{
+          if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',heads[idx]||'');
+        });
+      });
+    });
+  });
 }
 addLoadRow();
 addLoadRow();
