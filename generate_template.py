@@ -109,6 +109,8 @@ for row in sample:
     r += 1
 
 # Summary section
+first_data_row = 5
+last_data_row = r - 1  # last data row
 r += 1
 ws.merge_cells(f'A{r}:B{r}')
 ws.cell(row=r, column=1, value="同时系数 KΣp").font = Font(name="微软雅黑", bold=True)
@@ -121,13 +123,12 @@ r += 2
 summary_headers = ["","","ΣPe(kW)","ΣP30×KΣp(kW)","ΣQ30×KΣq(kvar)","S30(kVA)","cosφ总","I30(A)","推荐变压器(kVA)",""]
 add_header_row(ws, r, summary_headers)
 r += 1
-last_data_row = r - 1  # last sample row = r-4
 formulas = [
     "",
     "",
-    f'=ROUND(SUM(C5:C{r-3}),1)',
-    f'=ROUND(SUM(G5:G{r-3})*C{r-2},1)',
-    f'=ROUND(SUM(H5:H{r-3})*C{r-2},1)',
+    f'=ROUND(SUM(C{first_data_row}:C{last_data_row}),1)',
+    f'=ROUND(SUM(G{first_data_row}:G{last_data_row})*C{r-3},1)',
+    f'=ROUND(SUM(H{first_data_row}:H{last_data_row})*C{r-3},1)',
     f'=ROUND(SQRT(D{r}^2+E{r}^2),1)',
     f'=IFERROR(ROUND(D{r}/F{r},3),"")',
     f'=ROUND(F{r}*1000/(1.732*380),0)',
