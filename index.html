@@ -58,6 +58,14 @@ header p{font-size:14px;opacity:.85}
 .premium-banner p{font-size:13px;opacity:.9}
 .premium-banner .btn{background:#fff;color:#ff6b35;font-size:13px;padding:8px 16px;white-space:nowrap}
 .hidden{display:none}
+.load-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}
+.load-table th,.load-table td{border:1px solid #d0d0d0;padding:6px 8px;text-align:left}
+.load-table th{background:#f0f4f8;font-weight:600;font-size:12px;color:#333}
+.load-table input,.load-table select{width:100%;padding:4px 6px;border:1px solid #e0e0e0;border-radius:4px;font-size:13px}
+.load-table .del{color:#cc3300;cursor:pointer;font-weight:bold;padding:0 8px}
+.btn-export{background:#28a745;margin-left:8px}
+.btn-export:hover{background:#1e7e34}
+.btn-sm{padding:6px 14px;font-size:13px}
 </style>
 </head>
 <body>
@@ -121,14 +129,16 @@ header p{font-size:14px;opacity:.85}
 
   <!-- 负荷计算 -->
   <div class="card" id="tab-load">
-    <h2>📋 负荷计算（需要系数法）</h2>
-    <div class="grid">
-      <div class="form-group"><label>设备名称</label><input type="text" id="loadName" placeholder="如：照明回路"></div>
-      <div class="form-group"><label>设备功率 Pe (kW)</label><input type="number" id="loadPe" placeholder="设备安装容量"></div>
-      <div class="form-group"><label>需要系数 Kx</label><input type="number" id="loadKx" step="0.01" placeholder="0~1，如0.8"></div>
-      <div class="form-group"><label>功率因数 cosφ</label><input type="number" id="loadCos" step="0.01" placeholder="0~1，如0.85"></div>
-    </div>
-    <button class="btn" onclick="calcLoad()">计算</button>
+    <h2>📋 批量负荷计算（需要系数法）</h2>
+    <p style="font-size:13px;color:#888;margin-bottom:12px">添加多个负荷回路，自动汇总计算。点击「计算」生成结果，可导出 Excel。</p>
+    <table class="load-table" id="loadTable">
+      <thead><tr><th>设备名称</th><th>Pe(kW)</th><th>Kx</th><th>cosφ</th><th>操作</th></tr></thead>
+      <tbody id="loadBody"></tbody>
+    </table>
+    <button class="btn btn-sm" onclick="addLoadRow()" style="margin-top:8px">➕ 添加回路</button>
+    <div class="form-group" style="margin-top:16px"><label>同时系数 KΣ (0~1)</label><input type="number" id="loadKsum" step="0.01" value="0.9"></div>
+    <button class="btn" onclick="calcBatchLoad()">🧮 计算汇总</button>
+    <button class="btn btn-export" onclick="exportLoadExcel()">📊 导出 Excel</button>
     <div class="result hidden" id="loadResult"></div>
     <div class="note">依据 GB 50052-2009《供配电系统设计规范》需要系数法。常用Kx：照明0.8~0.9，动力0.3~0.7，空调0.7~0.8。</div>
   </div>
@@ -263,21 +273,68 @@ document.querySelectorAll('.nav button').forEach(btn=>{
 
 function fmt(n,d=2){return isNaN(n)?'—':n.toLocaleString('zh-CN',{maximumFractionDigits:d})}
 
-function calcLoad(){
-  const pe=parseFloat(document.getElementById('loadPe').value);
-  const kx=parseFloat(document.getElementById('loadKx').value);
-  const cos=parseFloat(document.getElementById('loadCos').value);
-  if(!pe||!kx||!cos)return alert('请填写完整参数');
-  const p30=pe*kx, q30=p30*Math.tan(Math.acos(cos)), s30=p30/cos, i30=s30*1000/(Math.sqrt(3)*380);
-  const name=document.getElementById('loadName').value||'负荷';
-  show('loadResult','📋 负荷计算结果',[
-    ['设备名称',name],
-    ['安装容量 Pe',fmt(pe)+' kW'],
-    ['计算有功功率 P30',fmt(p30)+' kW'],
-    ['计算无功功率 Q30',fmt(q30)+' kvar'],
-    ['计算视在功率 S30',fmt(s30)+' kVA'],
-    ['计算电流 I30',fmt(i30)+' A'],
+// Batch load table
+let loadRows=[];
+function addLoadRow(){
+  const tb=document.getElementById('loadBody');
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+    <td><input type="text" placeholder="回路名称"></td>
+    <td><input type="number" class="rPe" placeholder="kW"></td>
+    <td><input type="number" class="rKx" step="0.01" placeholder="0.8"></td>
+    <td><input type="number" class="rCos" step="0.01" placeholder="0.85"></td>
+    <td><span class="del" onclick="this.closest('tr').remove()">✕</span></td>`;
+  tb.appendChild(tr);
+}
+addLoadRow();
+addLoadRow();
+addLoadRow();
+
+function calcBatchLoad(){
+  const trs=document.querySelectorAll('#loadBody tr');
+  if(trs.length===0)return alert('请至少添加一个回路');
+  const ksum=parseFloat(document.getElementById('loadKsum').value)||0.9;
+  let totalPe=0,totalP=0,totalQ=0;
+  const details=[];
+  trs.forEach(tr=>{
+    const name=tr.querySelector('input[type=text]').value||'回路';
+    const pe=parseFloat(tr.querySelector('.rPe').value)||0;
+    const kx=parseFloat(tr.querySelector('.rKx').value)||0;
+    const cos=parseFloat(tr.querySelector('.rCos').value)||0.8;
+    if(pe>0&&kx>0){
+      const p=pe*kx, q=p*Math.tan(Math.acos(Math.min(cos,1)));
+      totalPe+=pe; totalP+=p; totalQ+=q;
+      details.push({name,pe,kx,cos,p,q});
+    }
+  });
+  if(totalP===0)return alert('请填写有效的功率和需要系数');
+  const p30=totalP*ksum, q30=totalQ*ksum, s30=Math.sqrt(p30*p30+q30*q30);
+  const cos30=p30/s30, i30=s30*1000/(Math.sqrt(3)*380);
+  show('loadResult','📋 批量负荷汇总',[
+    ['回路数量',details.length+' 个'],
+    ['总安装容量 ΣPe',fmt(totalPe)+' kW'],
+    ['总计算功率(未乘同时系数)',fmt(totalP)+' kW'],
+    ['同时系数 KΣ',fmt(ksum)],
+    ['总计算有功功率 P30',fmt(p30)+' kW'],
+    ['总计算无功功率 Q30',fmt(q30)+' kvar'],
+    ['总计算视在功率 S30',fmt(s30)+' kVA'],
+    ['总功率因数 cosφ',fmt(cos30)],
+    ['总计算电流 I30',fmt(i30)+' A'],
   ]);
+  window._loadData={details,ksum,p30,q30,s30,cos30,i30,totalPe};
+}
+
+function exportLoadExcel(){
+  if(!window._loadData) return alert('请先点击「计算汇总」');
+  const d=window._loadData;
+  let csv='\ufeff设备名称,安装容量(kW),需要系数Kx,功率因数cosφ,计算有功(kW),计算无功(kvar)\n';
+  d.details.forEach(r=>{csv+=`${r.name},${r.pe},${r.kx},${r.cos},${r.p.toFixed(2)},${r.q.toFixed(2)}\n`});
+  csv+=`\n同时系数KΣ,${d.ksum}\n总安装容量(kW),${d.totalPe.toFixed(2)}\n总P30(kW),${d.p30.toFixed(2)}\n总Q30(kvar),${d.q30.toFixed(2)}\n总S30(kVA),${d.s30.toFixed(2)}\n总cosφ,${d.cos30.toFixed(3)}\n总I30(A),${d.i30.toFixed(1)}\n`;
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='负荷计算表_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
 }
 
 const ampacity={
