@@ -4,6 +4,8 @@
 
 **在线使用：[https://18182119-qq.github.io/elec-calc-tool/](https://18182119-qq.github.io/elec-calc-tool/)**
 
+<p align="center"><img src="qr-tool.png" width="140" alt="手机扫码使用"></p>
+
 ## 🧰 功能模块
 
 | 模块 | 说明 | 规范依据 |
