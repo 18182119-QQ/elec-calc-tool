@@ -85,6 +85,7 @@ header p{font-size:14px;opacity:.85}
   <button data-tab="lighting">照度计算</button>
   <button data-tab="reactive">无功补偿</button>
   <button data-tab="energy">建筑能耗</button>
+  <button data-tab="conduit">穿管选择</button>
   <button data-tab="service">定制服务</button>
 </div>
 
@@ -303,6 +304,21 @@ header p{font-size:14px;opacity:.85}
     <button class="btn" onclick="calcEnergy()">测算</button>
     <div class="result hidden" id="enResult"></div>
     <div class="note">年能耗指标参考 GB/T 51161《民用建筑能耗标准》。实际能耗请结合能耗监测数据。</div>
+  </div>
+
+  <!-- 穿管选择 -->
+  <div class="card hidden" id="tab-conduit">
+    <h2>🔧 导线穿管选择（GB 50303）</h2>
+    <div class="grid">
+      <div class="form-group"><label>电缆/导线截面 (mm²)</label><input type="number" id="cdS" placeholder="如2.5"></div>
+      <div class="form-group"><label>导线根数</label><input type="number" id="cdN" value="3" placeholder="含PE，如3~6"></div>
+      <div class="form-group"><label>导线类型</label>
+        <select id="cdType"><option value="BV">BV（绝缘导线）</option><option value="YJV">YJV（电缆）</option></select>
+      </div>
+    </div>
+    <button class="btn" onclick="calcConduit()">计算</button>
+    <div class="result hidden" id="cdResult"></div>
+    <div class="note">依据 GB 50303《建筑电气工程施工质量验收规范》：管内导线总截面≤管内截面积40%。</div>
   </div>
 
   <footer class="footer">
@@ -609,6 +625,38 @@ function calcEnergy(){
     ['年减碳量',fmt(savedCarbon,1)+' 吨CO₂'],
     ['改造回收期',payback>0?fmt(payback,1)+' 年':'未填改造投资'],
     ['年化改造ROI',cost>0?fmt(savedCost/(cost*10000)*100,1)+'%':'—'],
+  ]);
+}
+
+// Conduit sizing data (inner diameter mm, common steel conduit)
+const conduitOD = {15:16,20:20,25:25,32:32,40:40,50:50,70:70,80:80,100:100};
+const conduitID = {15:12.8,20:16.4,25:22.4,32:29.4,40:35.4,50:45.4,70:63.4,80:74.4,100:94.4};
+// Approx outer diameter of insulated wire/cable per mm² cross-section
+const wireOD_BV = {1.5:3.2,2.5:3.9,4:4.4,6:5.0,10:6.4,16:7.5,25:9.3,35:10.5,50:12.5,70:14.5,95:16.5,120:18.5,150:20.5,185:23.5,240:26.5};
+const wireOD_YJV = {1.5:4.5,2.5:5.0,4:5.6,6:6.2,10:7.5,16:8.8,25:11.0,35:12.5,50:15.0,70:17.5,95:20.5,120:23.0,150:26.0,185:29.0,240:33.0};
+
+function calcConduit(){
+  const s=parseFloat(document.getElementById('cdS').value);
+  const n=parseInt(document.getElementById('cdN').value)||3;
+  const type=document.getElementById('cdType').value;
+  if(!s)return alert('请填写导线截面');
+  const odTable = type==='BV'?wireOD_BV:wireOD_YJV;
+  const wireD = odTable[s];
+  if(!wireD) return alert('该截面不在常规范围内');
+  const wireArea = Math.PI*Math.pow(wireD/2,2);
+  const totalArea = wireArea*n;
+  const neededID = Math.sqrt(totalArea/0.4/Math.PI)*2; // 40% fill ratio
+  const sizes=Object.keys(conduitID).map(Number).sort((a,b)=>a-b);
+  const selected=sizes.find(size=>conduitID[size]>=neededID);
+  show('cdResult','🔧 穿管选择结果',[
+    ['导线类型',type+' '+s+'mm²'],
+    ['单根外径',fmt(wireD,1)+' mm'],
+    ['导线根数',n+' 根'],
+    ['导线总面积',fmt(wireArea*n,0)+' mm²'],
+    ['所需最小管内径',fmt(neededID,1)+' mm'],
+    ['推荐穿线管',selected?selected+'mm（SC焊接钢管）':'超出常规规格'],
+    ['管内径',selected?fmt(conduitID[selected],1)+' mm':'—'],
+    ['截面利用率',selected?fmt(totalArea/(Math.PI*Math.pow(conduitID[selected]/2,2))*100,1)+'%（≤40%）':'—'],
   ]);
 }
 </script>
