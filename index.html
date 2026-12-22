@@ -193,6 +193,7 @@ header p{font-size:14px;opacity:.85}
   <!-- 光伏收益 -->
   <div class="card hidden" id="tab-pv">
     <h2>☀️ 光伏系统发电量与收益测算</h2>
+    <p style="font-size:13px;color:#888;margin-bottom:12px">含组件衰减、运维成本、贷款利息、碳减排收益的综合测算模型。</p>
     <div class="grid">
       <div class="form-group"><label>装机容量 (kWp)</label><input type="number" id="pvCap" placeholder="如100"></div>
       <div class="form-group"><label>年有效利用小时数 (h)</label><input type="number" id="pvHours" value="1200" placeholder="重庆约1000~1100"></div>
@@ -202,6 +203,12 @@ header p{font-size:14px;opacity:.85}
       <div class="form-group"><label>自用比例 (%)</label><input type="number" id="pvSelfRatio" value="80"></div>
       <div class="form-group"><label>总投资 (万元)</label><input type="number" id="pvCost" placeholder="如40"></div>
       <div class="form-group"><label>系统寿命 (年)</label><input type="number" id="pvLife" value="25"></div>
+      <div class="form-group"><label>年衰减率 (%)</label><input type="number" id="pvDeg" step="0.1" value="0.6" placeholder="组件年衰减0.5~0.8%"></div>
+      <div class="form-group"><label>年运维成本 (元/kWp)</label><input type="number" id="pvOpm" step="0.01" value="15" placeholder="约10~25"></div>
+      <div class="form-group"><label>贷款比例 (%)</label><input type="number" id="pvLoan" value="0" placeholder="如70"></div>
+      <div class="form-group"><label>贷款年利率 (%)</label><input type="number" id="pvRate" step="0.01" value="4.5" placeholder="如4.5"></div>
+      <div class="form-group"><label>贷款年限 (年)</label><input type="number" id="pvLoanYears" value="10"></div>
+      <div class="form-group"><label>碳减排收益 (元/吨CO₂)</label><input type="number" id="pvCarbon" value="50" placeholder="CCER价格，可填0忽略"></div>
     </div>
     <button class="btn" onclick="calcPV()">测算</button>
     <div class="result hidden" id="pvResult"></div>
@@ -406,22 +413,56 @@ function calcPV(){
   const selfR=parseFloat(document.getElementById('pvSelfRatio').value)/100;
   const cost=parseFloat(document.getElementById('pvCost').value);
   const life=parseFloat(document.getElementById('pvLife').value);
+  const deg=parseFloat(document.getElementById('pvDeg').value)/100||0;
+  const opm=parseFloat(document.getElementById('pvOpm').value)||0;
+  const loanPct=parseFloat(document.getElementById('pvLoan').value)/100||0;
+  const rate=parseFloat(document.getElementById('pvRate').value)/100||0;
+  const loanY=parseFloat(document.getElementById('pvLoanYears').value)||0;
+  const carbonPrice=parseFloat(document.getElementById('pvCarbon').value)||0;
   if(!cap||!hours||!cost)return alert('请填写完整参数');
-  const annualKwh=cap*hours*eff;
-  const selfKwh=annualKwh*selfR, gridKwh=annualKwh*(1-selfR);
-  const annualIncome=selfKwh*price+gridKwh*grid;
-  const payback=cost*10000/annualIncome;
-  const roi=(annualIncome/(cost*10000)*100);
-  const totalIncome=annualIncome*life;
-  show('pvResult','☀️ 光伏收益测算结果',[
-    ['年发电量',fmt(annualKwh,0)+' kWh'],
-    ['自用电量',fmt(selfKwh,0)+' kWh'],
-    ['上网电量',fmt(gridKwh,0)+' kWh'],
-    ['年收益',fmt(annualIncome,0)+' 元'],
-    ['静态投资回收期',fmt(payback,1)+' 年'],
-    ['年化收益率(静态)',fmt(roi,1)+'%'],
-    [life+'年累计收益',fmt(totalIncome,0)+' 元'],
-    ['净收益(不含运维)',fmt(totalIncome-cost*10000,0)+' 元'],
+
+  const e1=cap*hours*eff;
+  const annualOpm=cap*opm;
+  const loanAmount=cost*10000*loanPct;
+  const ownInvest=cost*10000*(1-loanPct);
+  // Equal payment for loan
+  const mRate=rate/12, mN=loanY*12;
+  const mPay=loanAmount>0?loanAmount*mRate*Math.pow(1+mRate,mN)/(Math.pow(1+mRate,mN)-1):0;
+  const annualLoanPay=mPay*12;
+
+  // Year-by-year cash flow
+  let cumCash=-ownInvest; // initial own investment
+  let paybackYear=0;
+  let totalIncome=0,totalOpm=0,totalLoan=0,totalCarbon=0,totalGen=0;
+  for(let y=1;y<=life;y++){
+    const gen=e1*Math.pow(1-deg,y-1);
+    totalGen+=gen;
+    const selfKwh=gen*selfR, gridKwh=gen*(1-selfR);
+    const elecIncome=selfKwh*price+gridKwh*grid;
+    const carbonIncome=gen*0.000581*carbonPrice; // 0.581 kg CO2/kWh grid factor
+    const opmCost=annualOpm;
+    const loanPay=(y<=loanY)?annualLoanPay:0;
+    const netCash=elecIncome+carbonIncome-opmCost-loanPay;
+    totalIncome+=elecIncome; totalOpm+=opmCost; totalLoan+=loanPay; totalCarbon+=carbonIncome;
+    if(paybackYear===0&&cumCash+netCash>=0){paybackYear=y-1+(0-cumCash)/netCash}
+    cumCash+=netCash;
+  }
+  const carbonTon=totalGen*0.000581;
+  const avgAnnual=(totalIncome-totalOpm-totalLoan)/life;
+  const irr=avgAnnual/ownInvest*100;
+  show('pvResult','☀️ 光伏综合收益测算（含衰减/运维/贷款/碳收益）',[
+    ['首年发电量',fmt(e1,0)+' kWh'],
+    ['寿命期总发电量',fmt(totalGen,0)+' kWh'],
+    ['总电费收益',fmt(totalIncome,0)+' 元'],
+    ['总运维成本',fmt(totalOpm,0)+' 元'],
+    ['总贷款还款',fmt(totalLoan,0)+' 元'],
+    ['碳减排量',fmt(carbonTon,1)+' 吨CO₂'],
+    ['碳收益',fmt(totalCarbon,0)+' 元'],
+    ['总投资',fmt(cost*10000,0)+' 元（自有 '+fmt(ownInvest,0)+' 元）'],
+    ['动态回收期',paybackYear>0?fmt(paybackYear,1)+' 年':'超过寿命期'],
+    ['年均净现金流',fmt(avgAnnual,0)+' 元'],
+    ['简单年化收益率',fmt(irr,1)+'%'],
+    ['寿命期末净收益',fmt(cumCash,0)+' 元'],
   ]);
 }
 
